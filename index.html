@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Împodobire brad</title>
+<meta name="description" content="Împodobește bradul cu mâinile tale, prin camera web.">
+<link rel="icon" href="assets/s_stea.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--cream:#fbf1dc;--ink:#3a1a12;--red:#b3201c;--redd:#7d1411;--green:#1d4a36;--gold:#f2b544}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#16241f;color:var(--cream);font:500 18px/1.4 "Baloo 2",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+#back{position:fixed;inset:-40px;background:url(assets/baza.webp) center/cover;filter:blur(24px) brightness(.6)}
+#scene{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+/* Panourile urmăresc scena: --k = pixeli de ecran pe pixel de scenă */
+.sc{position:fixed;left:calc(var(--ox) + var(--x)*var(--k));top:calc(var(--oy) + var(--y)*var(--k));transform:translate(-50%,-50%);z-index:3}
+button{font:700 1em/1.1 "Baloo 2",system-ui,sans-serif;color:var(--cream);background:var(--red);border:0;border-radius:.7em;padding:.55em 1.1em .5em;cursor:pointer;box-shadow:0 .2em 0 var(--redd),0 .5em 1em #0006;position:relative;overflow:hidden}
+button.alt{background:var(--green);box-shadow:0 .2em 0 #0f2c20,0 .5em 1em #0006}
+button:active{transform:translateY(.12em)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+button[disabled]{opacity:.45}
+button::after{content:"";position:absolute;inset:0;background:var(--gold);opacity:.75;transform-origin:left;transform:scaleX(var(--p,0));mix-blend-mode:multiply}
+#side button{width:calc(236*var(--k));font-size:max(13px,calc(40*var(--k)));padding:.5em .2em .42em;display:block;margin-bottom:.42em}
+#cam{width:calc(250*var(--k));border:calc(9*var(--k)) solid var(--cream);border-radius:calc(12*var(--k));background:#000;box-shadow:0 .4em 1.2em #0008;overflow:hidden;line-height:0}
+#cam canvas{width:100%;display:block}
+#hint{z-index:4;background:var(--cream);color:var(--ink);font-weight:700;font-size:max(14px,calc(50*var(--k)));padding:.28em .8em .2em;border-radius:.6em;box-shadow:0 .3em 1em #0006;white-space:nowrap;transition:opacity .3s;pointer-events:none}
+#hint.off{opacity:0}
+#mute{position:fixed;left:12px;top:12px;z-index:5;width:44px;height:44px;padding:0;background:#0d1a15b0;box-shadow:none;border-radius:50%}
+#mute svg{width:24px;vertical-align:middle}
+#mute.off .on{display:none}
+#start{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 45%,#0b1612d8,#0b161299 60%,#0b161266);padding:16px;overflow:auto}
+#start>div{max-width:640px;text-align:center}
+h1{font-size:clamp(38px,8vw,84px);line-height:.95;margin:0 0 .2em;font-weight:800;letter-spacing:-.02em;text-wrap:balance;text-shadow:0 .05em 0 var(--redd)}
+#start p{margin:0 auto 1.1em;max-width:30em;font-size:clamp(16px,2.2vw,21px)}
+#start .row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:clamp(18px,2.6vw,25px)}
+#start small{display:block;margin-top:20px;opacity:.8;font-size:15px}
+#err{color:#ffd1a8;font-weight:600;min-height:1.4em;margin-top:14px}
+#final{position:fixed;right:5%;top:50%;transform:translateY(-50%);z-index:6;width:44%;text-align:center}
+#final h2{font-size:clamp(30px,6vw,84px);line-height:1;margin:0 0 .15em;font-weight:800;text-shadow:0 0 .5em #000a}
+#final p{font-size:clamp(15px,2vw,26px);margin:0 0 1em;text-shadow:0 0 .5em #000}
+#final button{display:block;margin:0 auto .5em;width:min(100%,12.5em);font-size:clamp(16px,2.6vw,36px)}
+#rot{display:none;position:fixed;inset:0;z-index:20;background:#16241f;place-items:center;text-align:center;font-size:24px;font-weight:700;padding:30px}
+@media (orientation:portrait) and (max-width:700px){#rot{display:grid}}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="back"></div>
+<canvas id="scene" aria-label="Un brad în stânga și un raft cu nouă cutii cu podoabe în dreapta"></canvas>
+<video id="video" playsinline muted hidden></video>
+
+<div id="side" class="sc" style="--x:1172;--y:925" hidden>
+  <button id="done" data-h>E gata!</button>
+  <button id="undo" data-h class="alt">Înapoi</button>
+</div>
+<div id="cam" class="sc" style="--x:1172;--y:1135" hidden><canvas id="mini" width="320" height="240"></canvas></div>
+<div id="hint" class="sc off" style="--x:1865;--y:180" role="status"></div>
+<button id="mute" aria-label="Sunet pornit sau oprit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+
+<div id="final" hidden>
+  <h2>Ce brad frumos!</h2><p id="fin"></p>
+  <button id="photo" data-h>Fă o poză</button>
+  <button id="more" data-h class="alt">Mai pun ceva</button>
+  <button id="again" data-h class="alt">Brad nou</button>
+</div>
+
+<div id="start"><div>
+  <h1>Împodobește bradul</h1>
+  <p>Pune mâna pe o cutie și podoaba ți se lipește de mănușă. Du-o la brad, ține mâna pe loc, și rămâne acolo.</p>
+  <div class="row"><button id="goCam" disabled>Se încarcă…</button><button id="goMouse" class="alt" disabled>Joc fără cameră</button></div>
+  <div id="err" role="alert"></div>
+  <small>Stai cam la un metru sau doi de cameră. Imaginea rămâne pe dispozitivul tău, nu se trimite nicăieri.</small>
+</div></div>
+<div id="rot">Întoarce telefonul pe lat ca să încapă bradul și cutiile.</div>
+
+<script type="importmap">{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "@mediapipe/tasks-vision":"https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"
+}}</script>
+<script type="module" src="joc.js"></script>
+</body>
+</html>
